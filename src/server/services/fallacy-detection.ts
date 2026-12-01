@@ -1,10 +1,10 @@
+import OpenAI from "openai";
 import { env } from "@/env";
 import type { AnalysisResult, FallacyType, LogicalFallacy } from "@/types/fallacy";
-import OpenAI from "openai";
 import { cacheService } from "./cache-service";
 
 /**
- * Thrown when OPENAI_API_KEY is unset. The OpenAI SDK throws from its constructor
+ * Thrown when OPENAI_API_KEY is unset or OpenAI refuses the request. The OpenAI SDK throws from its constructor
  * without a key, so the client is built lazily: importing this module must never
  * fail, or `next build` dies while collecting page data for /api/analyze-fallacies.
  *
@@ -13,10 +13,18 @@ import { cacheService } from "./cache-service";
  * the product's only feature.
  */
 export class OpenAIUnavailableError extends Error {
-  constructor() {
-    super("OPENAI_API_KEY is not configured");
+  constructor(message = "OPENAI_API_KEY is not configured") {
+    super(message);
     this.name = "OpenAIUnavailableError";
   }
+}
+
+/** Bad key, no credits, rate limit, or provider outage: nothing the visitor can fix. */
+function isProviderRefusal(error: unknown): boolean {
+  const status = (error as { status?: number } | null)?.status;
+  return (
+    status !== undefined && (status === 401 || status === 403 || status === 429 || status >= 500)
+  );
 }
 
 export function isOpenAIAvailable(): boolean {
@@ -139,6 +147,7 @@ Expected response format:
   } catch (error) {
     if (error instanceof OpenAIUnavailableError) throw error;
     console.error("Error analyzing fallacies:", error);
+    if (isProviderRefusal(error)) throw new OpenAIUnavailableError("OpenAI refused the request");
     throw new Error("Failed to analyze text for logical fallacies");
   }
 }
@@ -283,6 +292,7 @@ Format each fallacy as:
   } catch (error) {
     if (error instanceof OpenAIUnavailableError) throw error;
     console.error("Error streaming fallacy analysis:", error);
+    if (isProviderRefusal(error)) throw new OpenAIUnavailableError("OpenAI refused the request");
     throw new Error("Failed to stream fallacy analysis");
   }
 }
