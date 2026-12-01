@@ -389,6 +389,9 @@
       "next@<15.5.28": "15.5.29",
       "fast-xml-parser@<4.5.4": "4.5.4"
     },
+    "ignoredBuiltDependencies": [
+      "onnxruntime-node"
+    ],
     "onlyBuiltDependencies": [
       "@clerk/shared",
       "@tsparticles/engine",
@@ -405,7 +408,6 @@
       "geckodriver",
       "isolated-vm",
       "msw",
-      "onnxruntime-node",
       "protobufjs",
       "puppeteer",
       "react-grab",
@@ -427,7 +429,6 @@
     "esbuild",
     "geckodriver",
     "isolated-vm",
-    "onnxruntime-node",
     "prisma",
     "protobufjs",
     "sharp",
