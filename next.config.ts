@@ -11,6 +11,7 @@ import {
 import { FILE_UPLOAD_MAX_SIZE } from "@/config/file";
 import { reactGrabConfig } from "@/config/react-grab-config";
 import { redirects } from "@/config/redirects";
+import { getRemoveConsole } from "@/config/remove-console";
 import { getDerivedSecrets } from "@/config/secrets";
 import { withPlugins } from "@/config/with-plugins";
 import { POSTHOG_RELAY_SLUG } from "@/lib/posthog/posthog-config";
@@ -329,14 +330,7 @@ const nextConfig: NextConfig = {
     // Logs are disabled in production unless DISABLE_LOGGING is set
     // Use DISABLE_LOGGING to disable all logging except error logs
     // Use DISABLE_ERROR_LOGGING to disable error logging too
-    removeConsole:
-      process.env.DISABLE_LOGGING === "true" ||
-      (process.env.NODE_ENV === "production" && !process.env.DISABLE_LOGGING)
-        ? process.env.DISABLE_ERROR_LOGGING === "true" ||
-          (process.env.NODE_ENV === "production" && !process.env.DISABLE_ERROR_LOGGING)
-          ? true
-          : { exclude: ["error"] }
-        : false,
+    removeConsole: getRemoveConsole(process.env),
   },
 
   /*
