@@ -1,12 +1,12 @@
-import {
-  OpenAIUnavailableError,
-  analyzeFallacies,
-  isOpenAIAvailable,
-  streamAnalyzeFallacies,
-} from "@/server/services/fallacy-detection";
-import { cacheService } from "@/server/services/cache-service";
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { cacheService } from "@/server/services/cache-service";
+import {
+  analyzeFallacies,
+  isOpenAIAvailable,
+  OpenAIUnavailableError,
+  streamAnalyzeFallacies,
+} from "@/server/services/fallacy-detection";
 
 const requestSchema = z.object({
   text: z.string().min(1).max(5000),
@@ -161,12 +161,18 @@ export async function POST(request: Request) {
       }
 
       console.log(`Starting streaming response [${requestId}]`);
+      // Pull the first result before sending headers, so a provider refusal
+      // reaches the catch below as a status code instead of a broken stream.
+      const results = streamAnalyzeFallacies(text);
+      let next = await results.next();
+
       const encoder = new TextEncoder();
       const stream = new ReadableStream({
         async start(controller) {
           try {
             console.log(`Initializing stream controller [${requestId}]`);
-            for await (const result of streamAnalyzeFallacies(text)) {
+            while (!next.done) {
+              const result = next.value;
               console.log(`Streaming result [${requestId}]:`, {
                 fallaciesCount: result.fallacies.length,
                 timestamp: result.timestamp,
@@ -175,6 +181,7 @@ export async function POST(request: Request) {
               // Ensure proper SSE formatting with data: prefix and double newlines
               const message = `data: ${JSON.stringify(result)}\n\n`;
               controller.enqueue(encoder.encode(message));
+              next = await results.next();
             }
             console.log(`Stream complete, closing controller [${requestId}]`);
             controller.close();
