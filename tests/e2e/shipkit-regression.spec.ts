@@ -8,7 +8,7 @@
 import { expect, test } from "@playwright/test";
 
 test.describe("SEO: title and meta description present", () => {
-  test("/ has <title> and <meta name=\"description\">", async ({ page }) => {
+  test('/ has <title> and <meta name="description">', async ({ page }) => {
     await page.goto("/");
 
     const title = await page.title();
